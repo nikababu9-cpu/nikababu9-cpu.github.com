@@ -32,6 +32,10 @@
     }
   </script>
   <style>
+    html {
+      scrollbar-gutter: stable;
+    }
+
     body {
       background-color: #161512;
       color: #bababa;
@@ -60,8 +64,8 @@
     /* Chessboard Grid & Square Highlights */
     .chess-board {
       display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      grid-template-rows: repeat(8, 1fr);
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
       aspect-ratio: 1 / 1;
       border-radius: 6px;
       overflow: hidden;
@@ -73,6 +77,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
       cursor: pointer;
       touch-action: none;
       transition: background-color 0.12s ease;
@@ -276,6 +283,7 @@
         <option value="bot-1600">🤖 1600 Elo — Tournament</option>
         <option value="bot-2000">🤖 2000 Elo — Candidate Master</option>
         <option value="bot-2400">👑 2400 Elo — Grandmaster</option>
+        <option value="bot-2536">👽 2536 Elo — Witty Alien</option>
         <option value="bot-2785">♞ 2785 Elo — Bobby Fischer</option>
         <option value="bot-2882">♛ 2882 Elo — Magnus Carlsen</option>
         <option value="pvp">👥 2-Player (Pass &amp; Play)</option>
@@ -323,12 +331,12 @@
         <div class="flex items-center gap-2.5">
           <div class="w-7 h-7 rounded-md bg-[#36342f] flex items-center justify-center text-base" id="top-avatar">♟️</div>
           <div>
-            <div class="flex items-center gap-2">
-              <span id="top-name" class="text-white font-semibold text-xs sm:text-sm">You (Black)</span>
-              <span id="top-elo-badge" class="px-1.5 py-0.5 rounded bg-[#36342f] border border-[#45423c] text-[10px] font-mono font-bold text-accentGreen hidden">1200 Elo</span>
-              <span id="bot-thinking" class="text-xs text-accentGreen font-medium animate-pulse hidden">thinking...</span>
+            <div class="flex items-center gap-2 min-h-[20px]">
+              <span id="top-name" class="text-white font-semibold text-xs sm:text-sm whitespace-nowrap">You (Black)</span>
+              <span id="top-elo-badge" class="px-1.5 py-0.5 rounded bg-[#36342f] border border-[#45423c] text-[10px] font-mono font-bold text-accentGreen whitespace-nowrap hidden">1200 Elo</span>
+              <span id="bot-thinking" class="text-xs text-accentGreen font-medium animate-pulse whitespace-nowrap hidden">thinking...</span>
             </div>
-            <div id="top-captured" class="flex items-center gap-0.5 h-3.5 text-xs text-[#9e9c99]">♜♝♝♞♞♟♟♟♟♟</div>
+            <div id="top-captured" class="flex items-center gap-0.5 h-3.5 leading-none overflow-hidden text-xs text-[#9e9c99]">♜♝♝♞♞♟♟♟♟♟</div>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -449,7 +457,7 @@
               <span id="bottom-name" class="text-white font-semibold text-xs sm:text-sm">Engine Bot (Casual Novice)</span>
               <span id="bottom-elo-badge" class="px-1.5 py-0.5 rounded bg-[#36342f] border border-[#45423c] text-[10px] font-mono font-bold text-accentGreen">400 Elo</span>
             </div>
-            <div id="bottom-captured" class="flex items-center gap-0.5 h-3.5 text-xs text-[#9e9c99]">♜♜♝♞♞♟♟♟♟♟</div>
+            <div id="bottom-captured" class="flex items-center gap-0.5 h-3.5 leading-none overflow-hidden text-xs text-[#9e9c99]">♜♜♝♞♞♟♟♟♟♟</div>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -497,9 +505,9 @@
       <!-- TAB 1: Move History & Live Classification -->
       <div id="content-moves" class="flex-1 flex flex-col overflow-hidden">
         <!-- Live Status Bar -->
-        <div id="status-bar" class="px-4 py-2 bg-[#2c2a26] border-b border-[#36342f] flex items-center justify-between text-xs">
-          <span id="turn-indicator" class="font-semibold text-white flex items-center gap-2"><span class="text-yellow-400 font-bold">🤝 Game Drawn</span></span>
-          <span id="last-move-badge" class="px-2 py-0.5 rounded font-bold text-[11px] badge-brilliant">d8=Q+: Brilliant</span>
+        <div id="status-bar" class="px-4 h-9 bg-[#2c2a26] border-b border-[#36342f] flex items-center justify-between gap-2 text-xs shrink-0">
+          <span id="turn-indicator" class="font-semibold text-white flex items-center gap-2 whitespace-nowrap truncate"><span class="text-yellow-400 font-bold">🤝 Game Drawn</span></span>
+          <span id="last-move-badge" class="px-2 py-0.5 rounded font-bold text-[11px] whitespace-nowrap shrink-0 badge-brilliant">d8=Q+: Brilliant</span>
         </div>
 
         <!-- Detected Opening / Defense Banner -->
@@ -1196,6 +1204,56 @@
      * These books are only used by the two world-champion bots. Existing bots
      * continue to use the shared OPENING_BOOK above, unchanged.
      *************************************************************************/
+    const WITTY_ALIEN_OPENING_BOOK = {
+      // White: 1.e4 -> Alien Gambit against Caro-Kann (1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Ng5 h6 6.Nxf7! Kxf7 7.Nf3)
+      // plus French Defense "Bonjour Alien Gambit" & Scandinavian Alien Gambit
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w': ['e4'],
+
+      // Caro-Kann Defense -> Alien Gambit (3.Nc3 & 3.Nd2 transpositions)
+      'rnbqkbnr/pp1ppppp/2p5/8/4P3/8/PPPP1PPP/RNBQKBNR w': ['d4'],
+      'rnbqkbnr/pp2pppp/2p5/3p4/3PP3/8/PPP2PPP/RNBQKBNR w': ['Nc3'],
+      'rnbqkbnr/pp2pppp/2p5/8/3Pp3/2N5/PPP2PPP/R1BQKBNR w': ['Nxe4'],
+      'rnbqkbnr/pp2pppp/2p5/8/3Pp3/8/PPPN1PPP/R1BQKBNR w': ['Nxe4'],
+      'rnbqkb1r/pp2pppp/2p2n2/8/3PN3/8/PPP2PPP/R1BQKBNR w': ['Ng5'],
+      'rnbqkb1r/pp2ppp1/2p2n1p/6N1/3P4/8/PPP2PPP/R1BQKBNR w': ['Nxf7'],
+      'rnbq1b1r/pp2pkp1/2p2n1p/8/3P4/8/PPP2PPP/R1BQKBNR w': ['Nf3'],
+
+      // Caro-Kann Alien Gambit follow-ups after 7.Nf3
+      'rn1q1b1r/pp2pkp1/2p2n1p/5b2/3P4/5N2/PPP2PPP/R1BQKB1R w': ['Ne5+'],
+      'rn1q1bk1/pp2p1p1/2p2n1p/4Nb2/3P4/8/PPP2PPP/R1BQKB1R w': ['Bc4+'],
+      'rn1q1bk1/pp4p1/2p1pn1p/4Nb2/2BP4/8/PPP2PPP/R1BQK2R w': ['g4'],
+      'r2q1b1r/pp1npkp1/2p2n1p/8/3P4/5N2/PPP2PPP/R1BQKB1R w': ['Bd3'],
+      'r2q1b1r/pp1n1kp1/2p1pn1p/8/3P4/3B1N2/PPP2PPP/R1BQK2R w': ['O-O'],
+      'r2q3r/pp1n1kp1/2pbpn1p/8/3P4/3B1N2/PPP2PPP/R1BQ1RK1 w': ['Re1'],
+      'r2qr3/pp1n1kp1/2pbpn1p/8/3P4/3B1N2/PPP2PPP/R1BQR1K1 w': ['Ne5+'],
+
+      // Caro-Kann 4...Nd7 variation (8.Nxe6!)
+      'r1bqkbnr/pp1npppp/2p5/8/3PN3/8/PPP2PPP/R1BQKBNR w': ['Ng5'],
+      'r1bqkb1r/pp1npppp/2p2n2/6N1/3P4/8/PPP2PPP/R1BQKBNR w': ['Bd3'],
+      'r1bqkb1r/pp1n1ppp/2p1pn2/6N1/3P4/3B4/PPP2PPP/R1BQK1NR w': ['N1f3'],
+      'r1bqkb1r/pp1n1pp1/2p1p2p/6N1/3P4/3B1N2/PPP2PP1/R1BQK2R w': ['Nxe6'],
+
+      // French Defense -> Bonjour Alien Gambit
+      'rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w': ['d4'],
+      'rnbqkbnr/ppp2ppp/4p3/3p4/3PP3/8/PPP2PPP/RNBQKBNR w': ['Nd2'],
+      'rnbqkbnr/ppp2ppp/4p3/8/3Pp3/8/PPPN1PPP/R1BQKBNR w': ['Nxe4'],
+      'rnbqkb1r/ppp2ppp/4pn2/8/3PN3/8/PPP2PPP/R1BQKBNR w': ['Ng5'],
+      'rnbqkb1r/ppp2pp1/4pn1p/6N1/3P4/8/PPP2PPP/R1BQKBNR w': ['Nxf7'],
+      'rnbq1b1r/ppp1pkp1/4pn1p/8/3P4/8/PPP2PPP/R1BQKBNR w': ['Nf3'],
+
+      // Scandinavian Defense -> Alien Gambit
+      'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w': ['Nc3'],
+      'rnbqkbnr/ppp1pppp/8/8/4p3/2N5/PPPP1PPP/R1BQKBNR w': ['Nxe4'],
+      'rn1qkbnr/ppp1pppp/8/5b2/4N3/8/PPPP1PPP/R1BQKBNR w': ['Ng5'],
+      'rn1qkbnr/ppp1ppp1/7p/5bN1/8/8/PPPP1PPP/R1BQKBNR w': ['Nxf7'],
+      'rn1q1bnr/ppp1pkp1/7p/5b2/8/8/PPPP1PPP/R1BQKBNR w': ['Qf3'],
+
+      // Open Game & Sicilian aggressive lines on White
+      'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w': ['Nf3', 'f4'],
+      'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w': ['Bc4', 'd4', 'Bb5'],
+      'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w': ['Nf3', 'c3']
+    };
+
     const CARLSEN_OPENING_BOOK = {
       // White: Queen's Pawn / Catalan / Ruy Lopez / English / Réti
       'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w': ['d4', 'd4', 'e4', 'c4', 'Nf3'],
@@ -1409,6 +1467,7 @@
       'bot-1600': { elo: 1600, title: 'Tournament',       avatar: '🎯', depth: 3, randomness: 0.03, noiseCp: 10,  useQuiescence: true,  useBook: true  },
       'bot-2000': { elo: 2000, title: 'Candidate Master', avatar: '🧠', depth: 3, randomness: 0,    noiseCp: 0,   useQuiescence: true,  useBook: true  },
       'bot-2400': { elo: 2400, title: 'Grandmaster',      avatar: '👑', depth: 4, randomness: 0,    noiseCp: 0,   useQuiescence: true,  useBook: true  },
+      'bot-2536': { elo: 2536, title: 'Witty Alien',      avatar: '👽', depth: 4, randomness: 0,    noiseCp: 0,   useQuiescence: true,  useBook: true, openingBook: WITTY_ALIEN_OPENING_BOOK },
       'bot-2785': { elo: 2785, title: 'Bobby Fischer',    avatar: '♞', depth: 4, randomness: 0,    noiseCp: 0,   useQuiescence: true,  useBook: true, openingBook: FISCHER_OPENING_BOOK },
       'bot-2882': { elo: 2882, title: 'Magnus Carlsen',   avatar: '♛', depth: 4, randomness: 0,    noiseCp: 0,   useQuiescence: true,  useBook: true, openingBook: CARLSEN_OPENING_BOOK }
     };
@@ -2654,7 +2713,9 @@
         listEl.appendChild(row);
       }
 
-      listEl.scrollTop = listEl.scrollHeight;
+      requestAnimationFrame(() => {
+        listEl.scrollTop = listEl.scrollHeight;
+      });
     }
 
     function createMoveCell(moveEntry, index) {
